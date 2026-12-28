@@ -22,7 +22,13 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import type { JobRecord, JobUserStatus, ScanRunRecord, SourceStatus } from '@/lib/types';
+import type {
+  ExperienceLevel,
+  JobRecord,
+  JobUserStatus,
+  ScanRunRecord,
+  SourceStatus,
+} from '@/lib/types';
 
 interface ApiMeta {
   database: 'postgres' | 'libsql';
@@ -51,6 +57,21 @@ interface JobsResponse {
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+const EXPERIENCE_LEVELS: Array<{ value: 'all' | ExperienceLevel; label: string; badge?: string }> = [
+  { value: 'all', label: 'All Experience Levels' },
+  { value: 'intern', label: 'Intern / Co-op', badge: 'Intern / Co-op' },
+  { value: 'entry', label: 'Entry / Junior', badge: 'Entry / Junior' },
+  { value: 'mid', label: 'Mid-Level', badge: 'Mid-Level' },
+  { value: 'senior', label: 'Senior', badge: 'Senior' },
+  { value: 'lead', label: 'Lead / Staff / Principal', badge: 'Lead / Staff' },
+  { value: 'executive', label: 'Director / Executive', badge: 'Director / Exec' },
+];
+
+function getExperienceBadge(level: ExperienceLevel): string | null {
+  if (level === 'unspecified') return null;
+  return EXPERIENCE_LEVELS.find((item) => item.value === level)?.badge || null;
 }
 
 const PROVINCES = [
@@ -110,6 +131,7 @@ export function JobRadarApp() {
       : 'all'
   );
   const [province, setProvince] = useState('ALL');
+  const [experienceLevel, setExperienceLevel] = useState<'all' | ExperienceLevel>('all');
   const [workMode, setWorkMode] = useState<'all' | 'remote' | 'hybrid' | 'onsite'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyNew, setOnlyNew] = useState(initialNewOnly);
@@ -183,6 +205,7 @@ export function JobRadarApp() {
       }
 
       if (province !== 'ALL') params.set('province', province);
+      if (experienceLevel !== 'all') params.set('experienceLevel', experienceLevel);
       if (workMode !== 'all') params.set('workMode', workMode);
       if (searchQuery.trim()) params.set('q', searchQuery.trim());
       if (lastVisitedAt) params.set('since', onlyNew ? lastVisitedAt : '');
@@ -203,7 +226,7 @@ export function JobRadarApp() {
     } finally {
       setLoading(false);
     }
-  }, [tab, province, workMode, searchQuery, onlyNew, lastVisitedAt]);
+  }, [tab, province, experienceLevel, workMode, searchQuery, onlyNew, lastVisitedAt]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -544,19 +567,51 @@ export function JobRadarApp() {
         </nav>
 
         {/* Compact Search & Filters */}
-        <section className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-          <div className="relative sm:col-span-5">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search title, company, CISSP, PMP..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
-            />
+        <section className="mb-5 space-y-2.5">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+            <div className="relative sm:col-span-7">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search title, company, CISSP, PMP..."
+                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+              />
+            </div>
+
+            <div className="flex items-center rounded-xl border border-slate-200 bg-white p-1 sm:col-span-5">
+              {(['all', 'remote', 'hybrid', 'onsite'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setWorkMode(mode)}
+                  className={`flex-1 rounded-lg py-1 text-xs font-medium capitalize transition ${
+                    workMode === mode
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="sm:col-span-4">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <select
+              aria-label="Filter by experience level"
+              value={experienceLevel}
+              onChange={(e) => setExperienceLevel(e.target.value as 'all' | ExperienceLevel)}
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-slate-400 focus:outline-none"
+            >
+              {EXPERIENCE_LEVELS.map((lvl) => (
+                <option key={lvl.value} value={lvl.value}>
+                  {lvl.label}
+                </option>
+              ))}
+            </select>
+
             <select
               aria-label="Filter by Canadian province"
               value={province}
@@ -569,23 +624,6 @@ export function JobRadarApp() {
                 </option>
               ))}
             </select>
-          </div>
-
-          <div className="flex items-center rounded-xl border border-slate-200 bg-white p-1 sm:col-span-3">
-            {(['all', 'remote', 'hybrid', 'onsite'] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setWorkMode(mode)}
-                className={`flex-1 rounded-lg py-1 text-xs font-medium capitalize transition ${
-                  workMode === mode
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {mode}
-              </button>
-            ))}
           </div>
         </section>
 
@@ -628,6 +666,7 @@ export function JobRadarApp() {
                   type="button"
                   onClick={() => {
                     setProvince('ALL');
+                    setExperienceLevel('all');
                     setWorkMode('all');
                     setSearchQuery('');
                     setOnlyNew(false);
@@ -685,6 +724,12 @@ export function JobRadarApp() {
                       {job.workMode !== 'unknown' && (
                         <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium capitalize text-slate-600">
                           {job.workMode}
+                        </span>
+                      )}
+
+                      {getExperienceBadge(job.experienceLevel) && (
+                        <span className="rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-700">
+                          {getExperienceBadge(job.experienceLevel)}
                         </span>
                       )}
 

@@ -4,6 +4,7 @@ import { neon } from '@neondatabase/serverless';
 import { createClient, type Client as LibsqlClient } from '@libsql/client';
 import type {
   CanadianProvince,
+  ExperienceLevel,
   JobQueryFilters,
   JobRecord,
   JobUserStatus,
@@ -106,6 +107,7 @@ export async function ensureSchema(): Promise<void> {
       title TEXT NOT NULL,
       company TEXT NOT NULL,
       category TEXT NOT NULL,
+      experience_level TEXT NOT NULL DEFAULT 'unspecified',
       location TEXT NOT NULL,
       province TEXT NOT NULL,
       work_mode TEXT NOT NULL,
@@ -151,8 +153,18 @@ export async function ensureSchema(): Promise<void> {
     )
   `);
 
+  // Safe additive migration for databases created before experience_level existed
+  try {
+    await execSql(
+      `ALTER TABLE jobs ADD COLUMN experience_level TEXT NOT NULL DEFAULT 'unspecified'`
+    );
+  } catch {
+    // Column already exists
+  }
+
   await execSql(`CREATE INDEX IF NOT EXISTS idx_jobs_discovered_at ON jobs (discovered_at)`);
   await execSql(`CREATE INDEX IF NOT EXISTS idx_jobs_category ON jobs (category)`);
+  await execSql(`CREATE INDEX IF NOT EXISTS idx_jobs_experience_level ON jobs (experience_level)`);
   await execSql(`CREATE INDEX IF NOT EXISTS idx_jobs_province ON jobs (province)`);
   await execSql(`CREATE INDEX IF NOT EXISTS idx_jobs_user_status ON jobs (user_status)`);
 
@@ -176,6 +188,7 @@ function mapJobRow(row: Record<string, unknown>): JobRecord {
     title: String(row.title),
     company: String(row.company),
     category: String(row.category) as RoleCategory,
+    experienceLevel: String(row.experience_level || 'unspecified') as ExperienceLevel,
     location: String(row.location),
     province: String(row.province) as CanadianProvince,
     workMode: String(row.work_mode) as WorkMode,
@@ -228,6 +241,7 @@ export async function upsertJobs(
     title: string;
     company: string;
     category: RoleCategory;
+    experienceLevel: ExperienceLevel;
     location: string;
     province: CanadianProvince;
     workMode: WorkMode;
@@ -253,6 +267,7 @@ export async function upsertJobs(
       await execSql(
         `UPDATE jobs
          SET last_seen_at = ?,
+             experience_level = CASE WHEN ? != 'unspecified' THEN ? ELSE experience_level END,
              salary_text = COALESCE(?, salary_text),
              ai_summary = COALESCE(?, ai_summary),
              ai_relevance_score = COALESCE(?, ai_relevance_score),
@@ -260,6 +275,8 @@ export async function upsertJobs(
          WHERE fingerprint = ?`,
         [
           now,
+          job.experienceLevel,
+          job.experienceLevel,
           job.salaryText,
           job.aiSummary ?? null,
           job.aiRelevanceScore ?? null,
@@ -273,10 +290,10 @@ export async function upsertJobs(
         await execSql(
           `INSERT INTO jobs (
             id, fingerprint, external_id, source, source_label, title, company,
-            category, location, province, work_mode, salary_text, url,
+            category, experience_level, location, province, work_mode, salary_text, url,
             description_snippet, ai_summary, ai_relevance_score, tags_json,
             posted_at, discovered_at, last_seen_at, user_status
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')`,
           [
             job.id,
             job.fingerprint,
@@ -286,6 +303,7 @@ export async function upsertJobs(
             job.title,
             job.company,
             job.category,
+            job.experienceLevel,
             job.location,
             job.province,
             job.workMode,
@@ -350,6 +368,11 @@ export async function listJobs(filters: JobQueryFilters = {}): Promise<{
     where.push(`(category = 'cybersecurity' OR category = 'both')`);
   } else if (filters.category === 'project_manager') {
     where.push(`(category = 'project_manager' OR category = 'both')`);
+  }
+
+  if (filters.experienceLevel && filters.experienceLevel !== 'all') {
+    where.push(`experience_level = ?`);
+    params.push(filters.experienceLevel);
   }
 
   if (filters.province && filters.province !== 'ALL') {

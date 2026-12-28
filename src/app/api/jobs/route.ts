@@ -10,6 +10,7 @@ export async function GET(request: NextRequest) {
   try {
     const sp = request.nextUrl.searchParams;
     const category = (sp.get('category') || 'all') as 'all' | 'cybersecurity' | 'project_manager';
+    const experienceLevel = sp.get('experienceLevel') || 'all';
     const province = sp.get('province') || 'ALL';
     const workMode = sp.get('workMode') || 'all';
     const status = (sp.get('status') || 'active') as
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
     const limit = sp.get('limit') ? Number(sp.get('limit')) : 200;
 
     const [{ jobs, counts }, recentScans] = await Promise.all([
-      listJobs({ category, province, workMode, status, q, since, limit }),
+      listJobs({ category, experienceLevel, province, workMode, status, q, since, limit }),
       listRecentScanRuns(8),
     ]);
 

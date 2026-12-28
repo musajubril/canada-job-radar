@@ -109,6 +109,10 @@ export async function runJobScan(options: RunScanOptions): Promise<ScanRunRecord
 
         return {
           ...job,
+          experienceLevel:
+            aiDecision?.experienceLevel && aiDecision.experienceLevel !== 'unspecified'
+              ? aiDecision.experienceLevel
+              : job.experienceLevel,
           tags: mergedTags,
           aiSummary: aiDecision?.summary ?? null,
           aiRelevanceScore: aiDecision?.relevanceScore ?? null,

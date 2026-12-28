@@ -4,6 +4,15 @@ export type WorkMode = 'remote' | 'hybrid' | 'onsite' | 'unknown';
 
 export type JobUserStatus = 'new' | 'saved' | 'applied' | 'dismissed';
 
+export type ExperienceLevel =
+  | 'intern'
+  | 'entry'
+  | 'mid'
+  | 'senior'
+  | 'lead'
+  | 'executive'
+  | 'unspecified';
+
 export type CanadianProvince =
   | 'ON'
   | 'BC'
@@ -44,6 +53,7 @@ export interface JobRecord {
   title: string;
   company: string;
   category: RoleCategory;
+  experienceLevel: ExperienceLevel;
   location: string;
   province: CanadianProvince;
   workMode: WorkMode;
@@ -86,6 +96,7 @@ export interface PushSubscriptionRecord {
 
 export interface JobQueryFilters {
   category?: 'all' | 'cybersecurity' | 'project_manager';
+  experienceLevel?: string;
   province?: string;
   workMode?: string;
   status?: 'active' | 'saved' | 'applied' | 'dismissed' | 'all';

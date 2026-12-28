@@ -34,7 +34,7 @@ Checking dozens of Canadian job boards, government portals, and company career p
 
 1. **Automated Scheduled Scans Across Canada** — A private **Vercel Schedule** runs every **4 hours** (`America/Toronto`), pulling fresh openings from Government of Canada Job Bank, 33 direct employer career boards (Greenhouse, Ashby, Lever), and Canada-eligible remote boards—plus optional Adzuna Canada and Jooble Canada aggregators. You can also trigger a live sweep anytime via the **Check Now** button.
 2. **"New Since Last Visit" Tracking & Role Tabs** — Openings discovered after your previous check are automatically badged **`NEW`** with a top summary bar (*"14 new openings since your last visit"*) and a one-tap **Filter New** / **Mark seen** toggle. Switch cleanly between **All Roles**, **Cybersecurity**, **Project Manager**, **Saved**, and **Applied**.
-3. **Canada-Wide Geography & Work-Mode Filtering** — Filter by any Canadian province or territory (`ON`, `BC`, `QC`, `AB`, `NS`, `MB`, `SK`, `NB`, `NL`, `PE`, `Remote Canada`, `All Canada`), by work setup (`Remote`, `Hybrid`, `Onsite`), or by free-text keywords (company, title, certifications like `CISSP`, `PMP`, `SOC`, `GRC`, or `Gov Clearance`).
+3. **Canada-Wide Geography, Experience Level & Work-Mode Filtering** — Filter by experience/skill level (`Intern / Co-op`, `Entry / Junior`, `Mid-Level`, `Senior`, `Lead / Staff / Principal`, `Director / Executive`), any Canadian province or territory (`ON`, `BC`, `QC`, `AB`, `NS`, `MB`, `SK`, `NB`, `NL`, `PE`, `Remote Canada`, `All Canada`), work setup (`Remote`, `Hybrid`, `Onsite`), or free-text keywords (company, title, certifications like `CISSP`, `PMP`, `SOC`, `GRC`, or `Gov Clearance`).
 4. **Simple One-Tap Job Tracking** — Every card shows the role track (`Cybersecurity`, `Project Manager`, or `Cyber + PM`), work mode, province/city, salary (when listed), source, posting age, extracted certification/skill chips, and optional AI 1-line summary. One tap lets you **View & Apply** directly on the employer's listing, **Save**, **Mark Applied**, or **Hide** (with Undo).
 5. **Installable PWA & Web Push Notifications** — Add the app to an iPhone, Android, or desktop home screen (`manifest.webmanifest` + offline-resilient `public/sw.js`). Toggle **PWA Push Alerts** inside the **Alerts & Schedule** drawer to receive native OS notifications whenever a scheduled check discovers new openings.
 
@@ -105,7 +105,7 @@ All API routes run on the standard Node.js runtime (Fluid Compute, `maxDuration 
 
 | Method & Route | Purpose |
 |---|---|
-| `GET /api/jobs` | Returns filtered jobs (`category`, `province`, `workMode`, `status`, `q`, `since`, `limit`), tab counts, recent scan history, and system metadata (DB driver, AI status, Push status, active sources). |
+| `GET /api/jobs` | Returns filtered jobs (`category`, `experienceLevel`, `province`, `workMode`, `status`, `q`, `since`, `limit`), tab counts, recent scan history, and system metadata (DB driver, AI status, Push status, active sources). |
 | `PATCH /api/jobs/[id]` | Updates a listing's `userStatus` (`new` \| `saved` \| `applied` \| `dismissed`) and optional `notes`. |
 | `GET /api/scan` | Returns the 10 most recent scheduled and manual scan runs with fetched/new/updated/error counts. |
 | `POST /api/scan` | Runs a live Canada-wide scan immediately across all enabled sources (optionally guarded by `SCAN_API_KEY` header if configured). |

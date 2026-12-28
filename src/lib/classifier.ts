@@ -1,5 +1,11 @@
 import crypto from 'node:crypto';
-import type { CanadianProvince, RawJobListing, RoleCategory, WorkMode } from './types';
+import type {
+  CanadianProvince,
+  ExperienceLevel,
+  RawJobListing,
+  RoleCategory,
+  WorkMode,
+} from './types';
 
 // --- Role matching patterns ---
 
@@ -96,8 +102,50 @@ const TAG_PATTERNS: Array<{ label: string; re: RegExp }> = [
   { label: 'IAM / Zero Trust', re: /\b(iam|okta|entra|zero\s+trust|sso|pam)\b/i },
   { label: 'Gov Clearance', re: /\b(reliability\s+status|secret\s+clearance|top\s+secret|security\s+clearance|enhanced\s+reliability)\b/i },
   { label: 'Bilingual EN/FR', re: /\b(bilingual|bilingue|french\s+and\s+english|english\s+and\s+french)\b/i },
-  { label: 'Senior', re: /\b(senior|sr\.?|staff|principal|lead|director)\b/i },
 ];
+
+export function detectExperienceLevel(title: string, description = ''): ExperienceLevel {
+  const t = title.trim();
+  const d = description.slice(0, 1500);
+
+  // 1. High-confidence title signals (ordered from most specific)
+  if (/\b(intern|internship|co-?op|student|apprentice)\b/i.test(t)) {
+    return 'intern';
+  }
+  if (/\b(ciso|chief\s+information|chief\s+security|vp\b|vice\s+president|svp|evp|avp|director|head\s+of)\b/i.test(t)) {
+    return 'executive';
+  }
+  if (/\b(principal|staff|distinguished|fellow|architect|team\s+lead|tech\s+lead|security\s+lead|delivery\s+lead|pmo\s+lead|\blead\b|security\s+manager|cybersecurity\s+manager|soc\s+manager|infosec\s+manager|engineering\s+manager)\b/i.test(t)) {
+    return 'lead';
+  }
+  if (/\b(senior|sr\.?|iii\b|level\s*3|tier\s*3|l3\b|advanced)\b/i.test(t)) {
+    return 'senior';
+  }
+  if (/\b(junior|jr\.?|entry[\s-]?level|entry\b|associate|new\s+grad|graduate|project\s+coordinator|tier\s*1|level\s*1|l1\b|\bi\b)\b/i.test(t)) {
+    return 'entry';
+  }
+  if (/\b(mid[\s-]?level|intermediate|tier\s*2|level\s*2|l2\b|\bii\b)\b/i.test(t)) {
+    return 'mid';
+  }
+
+  // 2. Fallback to years-of-experience cues in the description snippet
+  if (d) {
+    if (/\b(0\s*[-–to]+\s*[12]\s*years?|new\s+grad|entry[\s-]?level|recent\s+graduate)\b/i.test(d)) {
+      return 'entry';
+    }
+    if (/\b(10\+|12\+|15\+)\s*years?/i.test(d)) {
+      return 'lead';
+    }
+    if (/\b([5-9]\+|5\s*[-–to]+\s*[789]|6\s*[-–to]+\s*[89]|7\s*[-–to]+\s*10)\s*years?/i.test(d)) {
+      return 'senior';
+    }
+    if (/\b([2-4]\+|2\s*[-–to]+\s*[45]|3\s*[-–to]+\s*[56])\s*years?/i.test(d)) {
+      return 'mid';
+    }
+  }
+
+  return 'unspecified';
+}
 
 export function stripHtml(input: string | undefined | null): string {
   if (!input) return '';
@@ -240,6 +288,7 @@ export function normalizeListing(raw: RawJobListing) {
   }
 
   const tags = extractTags(raw.title, cleanDescription, geo.normalizedLocation);
+  const experienceLevel = detectExperienceLevel(raw.title, cleanDescription);
   const fingerprint = computeFingerprint(raw.title, raw.company, geo.province);
   const id = buildJobId(raw.source, raw.externalId);
 
@@ -252,6 +301,7 @@ export function normalizeListing(raw: RawJobListing) {
     title: raw.title.trim(),
     company: raw.company.trim() || 'Confidential Employer',
     category,
+    experienceLevel,
     location: geo.normalizedLocation,
     province: geo.province,
     workMode,

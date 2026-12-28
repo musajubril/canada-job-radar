@@ -1,7 +1,7 @@
 import { generateText } from 'ai';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { z } from 'zod';
-import type { RoleCategory } from './types';
+import type { ExperienceLevel, RoleCategory } from './types';
 
 export interface EnrichCandidate {
   fingerprint: string;
@@ -18,6 +18,7 @@ export interface AiEnrichment {
   relevanceScore: number;
   summary: string;
   extraTags: string[];
+  experienceLevel?: ExperienceLevel;
 }
 
 const ResponseSchema = z.array(
@@ -27,6 +28,9 @@ const ResponseSchema = z.array(
     relevanceScore: z.number().min(0).max(100),
     summary: z.string().max(200),
     extraTags: z.array(z.string()).max(4).default([]),
+    experienceLevel: z
+      .enum(['intern', 'entry', 'mid', 'senior', 'lead', 'executive', 'unspecified'])
+      .optional(),
   })
 );
 
@@ -60,6 +64,7 @@ export async function enrichNewJobsWithGemini(
         '- "keep": false ONLY if it is clearly NOT a Cybersecurity or Tech/Business Project Manager role (e.g., physical security guard, residential construction PM) OR clearly restricted outside Canada.',
         '- "relevanceScore": 0-100 score for how well it fits Cybersecurity or Project Management in Canada.',
         '- "summary": crisp 1-sentence TL;DR (max 140 chars) highlighting role focus, work setup/location, and notable requirements.',
+        '- "experienceLevel": one of "intern", "entry", "mid", "senior", "lead", "executive", or "unspecified".',
         '- "extraTags": up to 3 short tags (e.g. "CISSP", "PMP", "SOC", "GRC", "Cloud Security", "Agile", "Bilingual", "Gov Clearance").',
         '',
         'Jobs JSON:',
@@ -97,6 +102,7 @@ export async function enrichNewJobsWithGemini(
             relevanceScore: Math.round(item.relevanceScore),
             summary: item.summary.trim(),
             extraTags: item.extraTags,
+            experienceLevel: item.experienceLevel,
           });
           enrichedCount++;
         }
