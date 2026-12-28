@@ -5,12 +5,12 @@
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![PWA + Web Push](https://img.shields.io/badge/PWA-Installable_+_Web_Push-10B981)](https://web.dev/progressive-web-apps/)
 [![Vercel Schedules](https://img.shields.io/badge/Vercel_Schedules-Every_4_Hours-000000?logo=vercel)](https://vercel.com/docs/schedules)
-[![Gemini 2.5 Flash](https://img.shields.io/badge/Gemini_2.5_Flash-Optional_AI_Tagging-4285F4?logo=google&logoColor=white)](https://ai.google.dev)
+[![Gemini 3.5 Flash Lite](https://img.shields.io/badge/Gemini_3.5_Flash_Lite-Optional_AI_Tagging-4285F4?logo=google&logoColor=white)](https://ai.google.dev)
 
 > **Live App (Vercel):** https://canada-job-radar.vercel.app  
 > **GitHub Repository:** https://github.com/musajubril/canada-job-radar
 
-**Canada Job Radar** is a simple, mobile-first Progressive Web App (PWA) built to automatically discover and track **Cybersecurity** and **Project Manager** job openings across every Canadian province and territory (Remote, Hybrid, and Onsite). It runs automated scheduled sweeps across **37 live Canadian & Canada-hiring job sources** out of the box—with zero paid API keys required—deduplicates openings, highlights brand-new roles since your last visit, sends **PWA Web Push alerts** when new roles appear, and supports an optional **Gemini 2.5 Flash** AI layer for smart relevance scoring and 1-sentence job summaries.
+**Canada Job Radar** is a simple, mobile-first Progressive Web App (PWA) built to automatically discover and track **Cybersecurity** and **Project Manager** job openings across every Canadian province and territory (Remote, Hybrid, and Onsite). It runs automated scheduled sweeps across **37 live Canadian & Canada-hiring job sources** out of the box—with zero paid API keys required—deduplicates openings, highlights brand-new roles since your last visit, sends **PWA Web Push alerts** when new roles appear, and supports an optional **Gemini 3.5 Flash Lite** AI layer for smart relevance scoring and 1-sentence job summaries.
 
 ---
 
@@ -51,7 +51,7 @@ flowchart LR
     Scanner["Scan Orchestrator (src/lib/scanner.ts)"]
     Sources["37 Live Sources (Job Bank CA + 33 ATS Boards + Jobicy/Remotive/Himalayas + Optional Adzuna/Jooble)"]
     Classifier["Deterministic Canada & Role Classifier + SHA-256 Deduplicator"]
-    Gemini["Optional Gemini 2.5 Flash Enricher (Score, 1-Line Summary, Tags)"]
+    Gemini["Optional Gemini 3.5 Flash Lite Enricher (Score, 1-Line Summary, Tags)"]
     DB["Dual-Driver DB (@neondatabase/serverless Postgres OR @libsql/client Turso/SQLite)"]
     Push["Web Push (VAPID via web-push)"]
 
@@ -93,8 +93,8 @@ The scanning pipeline follows a **deterministic-first, AI-enhanced** design so i
    - Maps cities and abbreviations across all 13 provinces and territories (`ON`, `BC`, `QC`, `AB`, `NS`, `MB`, `SK`, `NB`, `NL`, `PE`, `YT`, `NT`, `NU`) plus Canada-eligible remote listings (`REMOTE_CA`), while rejecting `US only` / `EU only` postings.
 3. **Deduplication**
    - Computes a normalized SHA-256 fingerprint (`company | title | province`) so identical roles appearing across multiple feeds never create duplicate cards; existing openings simply refresh their `last_seen_at` timestamp and preserve user `Saved` / `Applied` / `Dismissed` state.
-4. **Optional Gemini 2.5 Flash AI Enricher (`src/lib/ai-enricher.ts`)**
-   - When `GEMINI_API_KEY` (or `GOOGLE_GENERATIVE_AI_API_KEY`) is configured, **only newly discovered listings** are batched to `gemini-2.5-flash` via the Vercel AI SDK (`ai` + `@ai-sdk/google`).
+4. **Optional Gemini 3.5 Flash Lite AI Enricher (`src/lib/ai-enricher.ts`)**
+   - When `GEMINI_API_KEY` (or `GOOGLE_GENERATIVE_AI_API_KEY`) is configured, **only newly discovered listings** are batched to `gemini-3.5-flash-lite` via the Vercel AI SDK (`ai` + `@ai-sdk/google`).
    - Each new job receives a `0–100` relevance score, an extra false-positive gate (`keep: boolean`), a concise 1-sentence TL;DR summary, and additional certification/clearance tags. Without a key, the app runs seamlessly using deterministic extraction alone.
 
 ---
@@ -121,7 +121,7 @@ All API routes run on the standard Node.js runtime (Fluid Compute, `maxDuration 
 - **Styling:** Tailwind CSS v4, Lucide icons
 - **Storage:** Dual-driver repository (`@neondatabase/serverless` for Neon/Supabase Postgres, `@libsql/client` for Turso or zero-config local SQLite)
 - **Scheduling:** Vercel Schedules (`@vercel/schedules`)
-- **AI (Optional):** Vercel AI SDK (`ai` + `@ai-sdk/google`) with Gemini 2.5 Flash + Zod validation
+- **AI (Optional):** Vercel AI SDK (`ai` + `@ai-sdk/google`) with Gemini 3.5 Flash Lite + Zod validation
 - **PWA & Push:** Dynamic Web App Manifest (`src/app/manifest.ts`), Service Worker (`public/sw.js`), `web-push` (VAPID)
 - **HTML Parsing:** Cheerio (for Government of Canada Job Bank)
 
@@ -189,7 +189,7 @@ Copy `.env.example` to `.env.local` to enable optional production features:
 |---|---|---|
 | `DATABASE_URL` | Production recommended | PostgreSQL connection string (Neon or Supabase). Automatically switches the driver to `@neondatabase/serverless`. |
 | `TURSO_DATABASE_URL` & `TURSO_AUTH_TOKEN` | Alternative DB | Hosted Turso libSQL database credentials if using Turso instead of Postgres. |
-| `GEMINI_API_KEY` | Optional | Enables Gemini 2.5 Flash relevance scoring, false-positive filtering, 1-sentence summaries, and extra tags on newly discovered jobs. |
+| `GEMINI_API_KEY` | Optional | Enables Gemini 3.5 Flash Lite relevance scoring, false-positive filtering, 1-sentence summaries, and extra tags on newly discovered jobs. |
 | `ADZUNA_APP_ID` & `ADZUNA_APP_KEY` | Optional | Adds Adzuna Canada aggregator coverage (Indeed, Monster, Workopolis). |
 | `JOOBLE_API_KEY` | Optional | Adds Jooble Canada aggregator coverage. |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional (for Push) | Enables PWA Web Push alerts. Generate a fresh keypair with `npm run generate-vapid`. |

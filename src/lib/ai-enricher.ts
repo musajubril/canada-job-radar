@@ -81,8 +81,9 @@ export async function enrichNewJobsWithGemini(
         ),
       ].join('\n');
 
+      const modelId = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
       const { text } = await generateText({
-        model: google('gemini-2.5-flash'),
+        model: google(modelId),
         prompt,
         temperature: 0.1,
       });
