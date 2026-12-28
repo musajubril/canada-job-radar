@@ -44,6 +44,17 @@ export interface RawJobListing {
   workModeHint?: WorkMode;
 }
 
+export interface JobStructuredDetails {
+  overview: string;
+  requirements: string[];
+  niceToHave: string[];
+  responsibilities: string[];
+  certifications: string[];
+  benefits: string[];
+  parsedBy: 'gemini' | 'heuristic';
+  parsedAt: string;
+}
+
 export interface JobRecord {
   id: string;
   fingerprint: string;
@@ -60,6 +71,8 @@ export interface JobRecord {
   salaryText: string | null;
   url: string;
   descriptionSnippet: string;
+  fullDescription?: string | null;
+  details?: JobStructuredDetails | null;
   aiSummary: string | null;
   aiRelevanceScore: number | null;
   tags: string[];

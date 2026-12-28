@@ -13,6 +13,7 @@ import {
   Download,
   ExternalLink,
   EyeOff,
+  FileText,
   MapPin,
   Radar,
   RefreshCw,
@@ -22,6 +23,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { JobDetailDrawer } from './JobDetailDrawer';
 import type {
   ExperienceLevel,
   JobRecord,
@@ -144,6 +146,7 @@ export function JobRadarApp() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [selectedJob, setSelectedJob] = useState<JobRecord | null>(null);
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushNotice, setPushNotice] = useState<string | null>(null);
@@ -748,16 +751,15 @@ export function JobRadarApp() {
                   </div>
 
                   {/* Title & Company */}
-                  <a
-                    href={job.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group block"
+                  <button
+                    type="button"
+                    onClick={() => setSelectedJob(job)}
+                    className="group block w-full text-left"
                   >
                     <h2 className="text-[15px] font-semibold leading-snug text-slate-900 group-hover:text-indigo-700">
                       {job.title}
                     </h2>
-                  </a>
+                  </button>
 
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
                     <span className="font-medium text-slate-800">{job.company}</span>
@@ -794,15 +796,26 @@ export function JobRadarApp() {
 
                   {/* Actions */}
                   <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                    <a
-                      href={job.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
-                    >
-                      <span>View &amp; Apply</span>
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedJob(job)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        <span>View Details</span>
+                      </button>
+
+                      <a
+                        href={job.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <span>Apply</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
 
                     <div className="flex items-center gap-1.5">
                       <button
@@ -868,6 +881,15 @@ export function JobRadarApp() {
           </button>
         </div>
       )}
+
+      {/* Job Details & Requirements Drawer */}
+      <JobDetailDrawer
+        job={selectedJob}
+        onClose={() => setSelectedJob(null)}
+        onUpdateStatus={handleUpdateStatus}
+        getExperienceBadge={getExperienceBadge}
+        formatRelativeTime={formatRelativeTime}
+      />
 
       {/* Alerts & Schedule Settings Drawer */}
       {drawerOpen && (

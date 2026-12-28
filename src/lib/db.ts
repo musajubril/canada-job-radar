@@ -7,6 +7,7 @@ import type {
   ExperienceLevel,
   JobQueryFilters,
   JobRecord,
+  JobStructuredDetails,
   JobUserStatus,
   PushSubscriptionRecord,
   RoleCategory,
@@ -115,6 +116,8 @@ export async function ensureSchema(): Promise<void> {
       salary_text TEXT,
       url TEXT NOT NULL,
       description_snippet TEXT NOT NULL DEFAULT '',
+      full_description TEXT,
+      details_json TEXT,
       ai_summary TEXT,
       ai_relevance_score INTEGER,
       tags_json TEXT NOT NULL DEFAULT '[]',
@@ -154,18 +157,24 @@ export async function ensureSchema(): Promise<void> {
     )
   `);
 
-  // Safe additive migration for databases created before experience_level existed
+  // Safe additive migrations for databases created before newer columns existed
   if (getHandle().kind === 'postgres') {
     await execSql(
       `ALTER TABLE jobs ADD COLUMN IF NOT EXISTS experience_level TEXT NOT NULL DEFAULT 'unspecified'`
     );
+    await execSql(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS full_description TEXT`);
+    await execSql(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS details_json TEXT`);
   } else {
-    try {
-      await execSql(
-        `ALTER TABLE jobs ADD COLUMN experience_level TEXT NOT NULL DEFAULT 'unspecified'`
-      );
-    } catch {
-      // Column already exists
+    for (const ddl of [
+      `ALTER TABLE jobs ADD COLUMN experience_level TEXT NOT NULL DEFAULT 'unspecified'`,
+      `ALTER TABLE jobs ADD COLUMN full_description TEXT`,
+      `ALTER TABLE jobs ADD COLUMN details_json TEXT`,
+    ]) {
+      try {
+        await execSql(ddl);
+      } catch {
+        // Column already exists
+      }
     }
   }
 
@@ -178,12 +187,25 @@ export async function ensureSchema(): Promise<void> {
   _schemaReady = true;
 }
 
-function mapJobRow(row: Record<string, unknown>): JobRecord {
+function mapJobRow(row: Record<string, unknown>, includeFull = false): JobRecord {
   let tags: string[] = [];
   try {
     tags = JSON.parse(String(row.tags_json || '[]'));
   } catch {
     tags = [];
+  }
+
+  let details: JobStructuredDetails | null | undefined = undefined;
+  if (includeFull) {
+    if (row.details_json) {
+      try {
+        details = JSON.parse(String(row.details_json)) as JobStructuredDetails;
+      } catch {
+        details = null;
+      }
+    } else {
+      details = null;
+    }
   }
 
   return {
@@ -202,6 +224,12 @@ function mapJobRow(row: Record<string, unknown>): JobRecord {
     salaryText: row.salary_text ? String(row.salary_text) : null,
     url: String(row.url),
     descriptionSnippet: String(row.description_snippet || ''),
+    ...(includeFull
+      ? {
+          fullDescription: row.full_description ? String(row.full_description) : null,
+          details,
+        }
+      : {}),
     aiSummary: row.ai_summary ? String(row.ai_summary) : null,
     aiRelevanceScore:
       row.ai_relevance_score !== null && row.ai_relevance_score !== undefined
@@ -255,6 +283,7 @@ export async function upsertJobs(
     salaryText: string | null;
     url: string;
     descriptionSnippet: string;
+    fullDescription?: string | null;
     aiSummary?: string | null;
     aiRelevanceScore?: number | null;
     tags: string[];
@@ -276,6 +305,7 @@ export async function upsertJobs(
          SET last_seen_at = ?,
              experience_level = CASE WHEN ? != 'unspecified' THEN ? ELSE experience_level END,
              salary_text = COALESCE(?, salary_text),
+             full_description = COALESCE(full_description, ?),
              ai_summary = COALESCE(?, ai_summary),
              ai_relevance_score = COALESCE(?, ai_relevance_score),
              url = ?
@@ -285,6 +315,7 @@ export async function upsertJobs(
           job.experienceLevel,
           job.experienceLevel,
           job.salaryText,
+          job.fullDescription ?? null,
           job.aiSummary ?? null,
           job.aiRelevanceScore ?? null,
           job.url,
@@ -298,9 +329,9 @@ export async function upsertJobs(
           `INSERT INTO jobs (
             id, fingerprint, external_id, source, source_label, title, company,
             category, experience_level, location, province, work_mode, salary_text, url,
-            description_snippet, ai_summary, ai_relevance_score, tags_json,
+            description_snippet, full_description, ai_summary, ai_relevance_score, tags_json,
             posted_at, discovered_at, last_seen_at, user_status
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')`,
           [
             job.id,
             job.fingerprint,
@@ -317,6 +348,7 @@ export async function upsertJobs(
             job.salaryText,
             job.url,
             job.descriptionSnippet,
+            job.fullDescription ?? null,
             job.aiSummary ?? null,
             job.aiRelevanceScore ?? null,
             JSON.stringify(job.tags),
@@ -437,7 +469,7 @@ export async function listJobs(filters: JobQueryFilters = {}): Promise<{
 
   const c = countRows[0] || {};
   return {
-    jobs: rows.map(mapJobRow),
+    jobs: rows.map((r) => mapJobRow(r)),
     counts: {
       all: Number(c.total_all || 0),
       cybersecurity: Number(c.total_cyber || 0),
@@ -447,6 +479,28 @@ export async function listJobs(filters: JobQueryFilters = {}): Promise<{
       newSince,
     },
   };
+}
+
+export async function getJobById(id: string): Promise<JobRecord | null> {
+  await ensureSchema();
+  const rows = await execSql(`SELECT * FROM jobs WHERE id = ? LIMIT 1`, [id]);
+  return rows[0] ? mapJobRow(rows[0], true) : null;
+}
+
+export async function saveJobDetails(
+  id: string,
+  fullDescription: string | null,
+  details: JobStructuredDetails
+): Promise<JobRecord | null> {
+  await ensureSchema();
+  await execSql(
+    `UPDATE jobs
+     SET full_description = COALESCE(?, full_description),
+         details_json = ?
+     WHERE id = ?`,
+    [fullDescription, JSON.stringify(details), id]
+  );
+  return getJobById(id);
 }
 
 export async function updateJobStatus(

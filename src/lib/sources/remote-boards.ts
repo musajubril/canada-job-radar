@@ -77,7 +77,7 @@ async function fetchRemotive(): Promise<RawJobListing[]> {
         ? `Remote (${j.candidate_required_location})`
         : 'Remote',
       url: j.url!,
-      description: j.description?.slice(0, 1200) || '',
+      description: j.description?.slice(0, 16000) || '',
       salaryText: j.salary || null,
       postedAt: j.publication_date || null,
       workModeHint: 'remote' as const,

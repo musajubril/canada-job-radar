@@ -317,6 +317,7 @@ export function normalizeListing(raw: RawJobListing) {
     salaryText: raw.salaryText ? raw.salaryText.trim() : null,
     url: raw.url.trim(),
     descriptionSnippet: cleanDescription.slice(0, 500),
+    fullDescription: cleanDescription.length > 0 ? cleanDescription.slice(0, 18000) : null,
     tags,
     postedAt: raw.postedAt || null,
   };

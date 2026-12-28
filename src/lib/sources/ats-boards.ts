@@ -138,7 +138,9 @@ async function fetchAshbyBoard(board: AtsBoard): Promise<RawJobListing[]> {
         company: board.company,
         locationRaw: locs || (j.isRemote ? 'Remote' : ''),
         url: j.jobUrl!,
-        description: j.descriptionPlain?.slice(0, 1200) || [j.department, j.team].filter(Boolean).join(' - '),
+        description:
+          j.descriptionPlain?.slice(0, 16000) ||
+          [j.department, j.team].filter(Boolean).join(' - '),
         postedAt: j.publishedAt || null,
         workModeHint,
       };
@@ -192,7 +194,7 @@ async function fetchLeverBoard(board: AtsBoard): Promise<RawJobListing[]> {
         locationRaw: locs,
         url: j.hostedUrl!,
         description:
-          j.descriptionPlain?.slice(0, 1200) ||
+          j.descriptionPlain?.slice(0, 16000) ||
           [j.categories?.department, j.categories?.team].filter(Boolean).join(' - '),
         postedAt: j.createdAt ? new Date(j.createdAt).toISOString() : null,
         workModeHint,
