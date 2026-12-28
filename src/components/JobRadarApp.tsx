@@ -63,7 +63,7 @@ const EXPERIENCE_LEVELS: Array<{ value: 'all' | ExperienceLevel; label: string; 
   { value: 'all', label: 'All Experience Levels' },
   { value: 'intern', label: 'Intern / Co-op', badge: 'Intern / Co-op' },
   { value: 'entry', label: 'Entry / Junior', badge: 'Entry / Junior' },
-  { value: 'mid', label: 'Mid-Level', badge: 'Mid-Level' },
+  { value: 'mid', label: 'Mid-Level / Standard', badge: 'Mid-Level' },
   { value: 'senior', label: 'Senior', badge: 'Senior' },
   { value: 'lead', label: 'Lead / Staff / Principal', badge: 'Lead / Staff' },
   { value: 'executive', label: 'Director / Executive', badge: 'Director / Exec' },

@@ -144,6 +144,15 @@ export function detectExperienceLevel(title: string, description = ''): Experien
     }
   }
 
+  // 3. Standard individual-contributor roles without Junior/Senior/Lead/Director qualifiers
+  if (
+    /\b(analyst|engineer|specialist|consultant|administrator|officer|auditor|researcher|advisor|project\s+manager|program\s+manager|delivery\s+manager|scrum\s+master|implementation\s+manager|engagement\s+manager)\b/i.test(
+      t
+    )
+  ) {
+    return 'mid';
+  }
+
   return 'unspecified';
 }
 
