@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/schedules/job-scan/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
+    "src/app/api/scan/route.ts": {
+      "maxDuration": 300
+    }
+  },
+  "schedules": {
+    "canada-job-scan": {
+      "schedule": "0 */4 * * *",
+      "timezone": "America/Toronto",
+      "function": "api/schedules/job-scan"
+    }
+  }
+}
