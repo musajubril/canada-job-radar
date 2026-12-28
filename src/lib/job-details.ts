@@ -180,9 +180,12 @@ async function fetchGenericPageDetail(url: string): Promise<string | null> {
   return readable.length > 120 ? readable.slice(0, 18000) : null;
 }
 
-export async function fetchFullJobDescription(job: JobRecord): Promise<string> {
+export async function fetchFullJobDescription(
+  job: JobRecord,
+  forceRefresh = false
+): Promise<string> {
   // Already have a rich description stored
-  if (job.fullDescription && job.fullDescription.trim().length >= 350) {
+  if (!forceRefresh && job.fullDescription && job.fullDescription.trim().length >= 900) {
     return job.fullDescription.trim();
   }
 
@@ -200,7 +203,7 @@ export async function fetchFullJobDescription(job: JobRecord): Promise<string> {
       fetched = await fetchGenericPageDetail(job.url);
     }
 
-    if (fetched && fetched.trim().length > (job.fullDescription?.length || 0)) {
+    if (fetched && (forceRefresh || fetched.trim().length > (job.fullDescription?.length || 0))) {
       return fetched.trim().slice(0, 20000);
     }
   } catch (err) {

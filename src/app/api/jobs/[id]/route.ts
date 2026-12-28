@@ -31,7 +31,7 @@ export async function GET(
       return Response.json({ job });
     }
 
-    const fullText = await fetchFullJobDescription(job);
+    const fullText = await fetchFullJobDescription(job, refresh);
     const structured = await extractStructuredJobDetails(job, fullText);
     const updated = await saveJobDetails(id, fullText || null, structured);
 
