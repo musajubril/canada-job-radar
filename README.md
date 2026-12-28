@@ -7,7 +7,7 @@
 [![Vercel Schedules](https://img.shields.io/badge/Vercel_Schedules-Every_4_Hours-000000?logo=vercel)](https://vercel.com/docs/schedules)
 [![Gemini 2.5 Flash](https://img.shields.io/badge/Gemini_2.5_Flash-Optional_AI_Tagging-4285F4?logo=google&logoColor=white)](https://ai.google.dev)
 
-> **Live App (Vercel):** _Deploying to Vercel..._  
+> **Live App (Vercel):** https://canada-job-radar.vercel.app  
 > **GitHub Repository:** https://github.com/musajubril/canada-job-radar
 
 **Canada Job Radar** is a simple, mobile-first Progressive Web App (PWA) built to automatically discover and track **Cybersecurity** and **Project Manager** job openings across every Canadian province and territory (Remote, Hybrid, and Onsite). It runs automated scheduled sweeps across **37 live Canadian & Canada-hiring job sources** out of the box—with zero paid API keys required—deduplicates openings, highlights brand-new roles since your last visit, sends **PWA Web Push alerts** when new roles appear, and supports an optional **Gemini 2.5 Flash** AI layer for smart relevance scoring and 1-sentence job summaries.
