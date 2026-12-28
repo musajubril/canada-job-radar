@@ -25,19 +25,20 @@ interface DbHandle {
 let _db: DbHandle | null = null;
 let _schemaReady = false;
 
+function getPostgresUrl(): string {
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+  return url.startsWith('postgres://') || url.startsWith('postgresql://') ? url : '';
+}
+
 export function getDatabaseKind(): DriverKind {
-  const pgUrl = process.env.DATABASE_URL || '';
-  if (pgUrl.startsWith('postgres://') || pgUrl.startsWith('postgresql://')) {
-    return 'postgres';
-  }
-  return 'libsql';
+  return getPostgresUrl() ? 'postgres' : 'libsql';
 }
 
 function getHandle(): DbHandle {
   if (_db) return _db;
 
-  const pgUrl = process.env.DATABASE_URL || '';
-  if (pgUrl.startsWith('postgres://') || pgUrl.startsWith('postgresql://')) {
+  const pgUrl = getPostgresUrl();
+  if (pgUrl) {
     _db = {
       kind: 'postgres',
       pg: neon(pgUrl),
@@ -154,12 +155,18 @@ export async function ensureSchema(): Promise<void> {
   `);
 
   // Safe additive migration for databases created before experience_level existed
-  try {
+  if (getHandle().kind === 'postgres') {
     await execSql(
-      `ALTER TABLE jobs ADD COLUMN experience_level TEXT NOT NULL DEFAULT 'unspecified'`
+      `ALTER TABLE jobs ADD COLUMN IF NOT EXISTS experience_level TEXT NOT NULL DEFAULT 'unspecified'`
     );
-  } catch {
-    // Column already exists
+  } else {
+    try {
+      await execSql(
+        `ALTER TABLE jobs ADD COLUMN experience_level TEXT NOT NULL DEFAULT 'unspecified'`
+      );
+    } catch {
+      // Column already exists
+    }
   }
 
   await execSql(`CREATE INDEX IF NOT EXISTS idx_jobs_discovered_at ON jobs (discovered_at)`);
